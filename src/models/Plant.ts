@@ -28,10 +28,10 @@ const PlantSchema = new Schema<IPlant>(
     category: {
       type: String,
       required: true,
-      enum: ['Succulent', 'Foliage', 'Flowering', 'Fern', 'Palm', 'Cactus', 'Herb'],
+      enum: ['Succulent', 'Foliage', 'Flowering', 'Fern', 'Palm', 'Cactus', 'Cacti', 'Herb', 'Herbs'],
     },
     difficulty: { type: String, required: true, enum: ['Easy', 'Medium', 'Hard'] },
-    light: { type: String, required: true, enum: ['Low', 'Indirect', 'Bright', 'Direct Sun'] },
+    light: { type: String, required: true, enum: ['Low', 'Indirect', 'Medium', 'Bright', 'Direct Sun'] },
     water: { type: String, required: true },
     wateringFrequencyDays: { type: Number, required: true, default: 7 },
     humidity: { type: String, required: true, enum: ['Low', 'Medium', 'High'] },

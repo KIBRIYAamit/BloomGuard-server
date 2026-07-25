@@ -62,21 +62,46 @@ export const getPlants = async (req: Request, res: Response) => {
   }
 };
 
-// Get single plant details by ID
+import mongoose from 'mongoose';
+
+// Get single plant details by ID or slug name
 export const getPlantById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const plant = await Plant.findById(id);
+    let plant = null;
+
+    if (mongoose.Types.ObjectId.isValid(id)) {
+      plant = await Plant.findById(id);
+    }
+
+    if (!plant) {
+      const nameQuery = id.replace(/-/g, ' ');
+      plant = await Plant.findOne({ name: { $regex: new RegExp(`^${nameQuery}$`, 'i') } });
+    }
+
+    if (!plant) {
+      plant = await Plant.findOne({ name: { $regex: new RegExp(id.replace(/-/g, ' '), 'i') } });
+    }
 
     if (!plant) {
       return res.status(404).json({ message: 'Plant not found.' });
     }
 
-    // Get 4 related plants in the same category
-    const relatedPlants = await Plant.find({
+    // Get related plants in the same category
+    let relatedPlants = await Plant.find({
       _id: { $ne: plant._id },
       category: plant.category,
-    }).limit(4);
+    }).limit(3);
+
+    // Fallback if not enough category matches
+    if (relatedPlants.length < 3) {
+      const existingIds = relatedPlants.map((p) => p._id);
+      existingIds.push(plant._id);
+      const additional = await Plant.find({
+        _id: { $nin: existingIds },
+      }).limit(3 - relatedPlants.length);
+      relatedPlants = [...relatedPlants, ...additional];
+    }
 
     res.json({ plant, relatedPlants });
   } catch (error: any) {
