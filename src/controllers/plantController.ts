@@ -67,7 +67,7 @@ import mongoose from 'mongoose';
 // Get single plant details by ID or slug name
 export const getPlantById = async (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = String(req.params.id);
     let plant = null;
 
     if (mongoose.Types.ObjectId.isValid(id)) {
