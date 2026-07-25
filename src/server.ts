@@ -6,6 +6,7 @@ import authRoutes from './routes/authRoutes';
 import plantRoutes from './routes/plantRoutes';
 import gardenRoutes from './routes/gardenRoutes';
 import aiRoutes from './routes/aiRoutes';
+import communityRoutes from './routes/communityRoutes';
 
 dotenv.config();
 
@@ -30,6 +31,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/plants', plantRoutes);
 app.use('/api/my-garden', gardenRoutes);
 app.use('/api/ai', aiRoutes);
+app.use('/api/community', communityRoutes);
 
 // Global Error Handler
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

@@ -137,3 +137,39 @@ export const getMe = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ message: error.message || 'Error fetching user profile.' });
   }
 };
+
+// Update current user profile (name, avatar)
+export const updateProfile = async (req: AuthRequest, res: Response) => {
+  try {
+    const { name, avatar } = req.body;
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const user = await User.findById(userId);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    if (name && name.trim()) user.name = name.trim();
+    if (avatar) user.avatar = avatar;
+
+    await user.save();
+
+    res.json({
+      message: 'Profile updated successfully!',
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        avatar: user.avatar,
+        role: user.role,
+      },
+    });
+  } catch (error: any) {
+    res.status(500).json({ message: error.message || 'Error updating profile.' });
+  }
+};
+
