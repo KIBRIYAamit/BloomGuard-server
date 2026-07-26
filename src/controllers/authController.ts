@@ -27,7 +27,7 @@ export const register = async (req: Request, res: Response) => {
       password: hashedPassword,
     });
 
-    const token = generateAccessToken(newUser._id.toString(), newUser.role);
+    const token = generateAccessToken(newUser._id.toString(), newUser.role, newUser.name, newUser.avatar);
 
     res.status(201).json({
       message: 'Account created successfully!',
@@ -64,7 +64,7 @@ export const login = async (req: Request, res: Response) => {
       return res.status(401).json({ message: 'Invalid email or password.' });
     }
 
-    const token = generateAccessToken(user._id.toString(), user.role);
+    const token = generateAccessToken(user._id.toString(), user.role, user.name, user.avatar);
 
     res.json({
       message: 'Welcome back!',
@@ -98,7 +98,7 @@ export const demoLogin = async (req: Request, res: Response) => {
       });
     }
 
-    const token = generateAccessToken(demoUser._id.toString(), demoUser.role);
+    const token = generateAccessToken(demoUser._id.toString(), demoUser.role, demoUser.name, demoUser.avatar);
 
     res.json({
       message: 'Logged in as Demo User!',

@@ -1,6 +1,7 @@
 import { Response } from 'express';
 import { AuthRequest } from '../middleware/auth';
 import { CommunityPost } from '../models/CommunityPost';
+import { User } from '../models/User';
 
 // Default seed posts if database is empty
 const INITIAL_SEED_POSTS = [
@@ -45,23 +46,43 @@ const INITIAL_SEED_POSTS = [
   },
 ];
 
-// Get all community posts
+// Get all community posts — always populate authorId so UI gets live author data from MongoDB
 export const getCommunityPosts = async (req: AuthRequest, res: Response) => {
   try {
-    let posts = await CommunityPost.find().sort({ createdAt: -1 });
+    let posts = await CommunityPost.find()
+      .populate('authorId', 'name avatar role')
+      .sort({ createdAt: -1 });
 
     // Auto-seed if database has no posts yet
     if (posts.length === 0) {
-      posts = await CommunityPost.insertMany(INITIAL_SEED_POSTS) as any;
+      await CommunityPost.insertMany(INITIAL_SEED_POSTS);
+      posts = await CommunityPost.find()
+        .populate('authorId', 'name avatar role')
+        .sort({ createdAt: -1 });
     }
 
-    res.json({ success: true, count: posts.length, posts });
+    // Merge live user data into authorName / authorAvatar so the client
+    // always receives the up-to-date identity stored in the User collection.
+    const enriched = posts.map((post) => {
+      const doc = post.toObject() as any;
+      const author = post.authorId as any; // populated User document
+
+      if (author && author.name) {
+        doc.authorName   = author.name;
+        doc.authorAvatar = author.avatar || doc.authorAvatar;
+        doc.authorRole   = author.role   || doc.authorRole;
+      }
+
+      return doc;
+    });
+
+    res.json({ success: true, count: enriched.length, posts: enriched });
   } catch (error: any) {
     res.status(500).json({ message: error.message || 'Error fetching community posts.' });
   }
 };
 
-// Create a new post
+// Create a new post — look up the real user from DB for guaranteed-fresh identity
 export const createCommunityPost = async (req: AuthRequest, res: Response) => {
   try {
     const { title, excerpt, content, category, image, tags } = req.body;
@@ -70,11 +91,19 @@ export const createCommunityPost = async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ message: 'Title and short excerpt are required.' });
     }
 
+    // Fetch the real user from MongoDB so we always store the correct name/avatar
+    const authorUser = req.user?.id ? await User.findById(req.user.id) : null;
+
+    const authorName   = authorUser?.name   || req.user?.name   || 'Plant Enthusiast';
+    const authorAvatar = authorUser?.avatar || req.user?.avatar ||
+      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80';
+    const authorRole   = authorUser?.role   || 'Garden Explorer';
+
     const newPost = await CommunityPost.create({
       authorId: req.user?.id,
-      authorName: req.user?.name || 'Plant Enthusiast',
-      authorAvatar: req.user?.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=300&q=80',
-      authorRole: 'Garden Explorer',
+      authorName,
+      authorAvatar,
+      authorRole,
       title,
       excerpt,
       content: content || excerpt,
@@ -91,6 +120,7 @@ export const createCommunityPost = async (req: AuthRequest, res: Response) => {
     res.status(500).json({ message: error.message || 'Error creating community post.' });
   }
 };
+
 
 // Toggle like on post
 export const likeCommunityPost = async (req: AuthRequest, res: Response) => {
