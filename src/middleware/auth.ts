@@ -29,3 +29,21 @@ export const authenticateToken = (req: AuthRequest, res: Response, next: NextFun
     return res.status(403).json({ message: 'Invalid or expired access token.' });
   }
 };
+
+export const optionalAuthenticateToken = (req: AuthRequest, res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization;
+  const tokenFromHeader = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+  const tokenFromCookie = req.cookies?.accessToken;
+
+  const token = tokenFromHeader || tokenFromCookie;
+
+  if (token) {
+    try {
+      req.user = verifyAccessToken(token);
+    } catch {
+      // Proceed as guest when token is invalid, expired, or a client-side mock token
+    }
+  }
+
+  next();
+};
